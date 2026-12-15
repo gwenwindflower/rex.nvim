@@ -30,8 +30,11 @@ function M.complete(arg_lead, cmdline)
   if not lead:match("^%w*$") then
     return {}
   end
-  return vim.iter(subcommands)
-    :filter(function(s) return vim.startswith(s, lead) end)
+  return vim
+    .iter(subcommands)
+    :filter(function(s)
+      return vim.startswith(s, lead)
+    end)
     :totable()
 end
 

@@ -16,7 +16,11 @@ T.test("init: calling setup() again does not warn about its own keymaps", functi
   local saved_config, orig_notify = vim.deepcopy(hn.config), vim.notify
   vim.g.mapleader = " "
   local warns = {}
-  vim.notify = function(msg, level) if level == vim.log.levels.WARN then table.insert(warns, msg) end end
+  vim.notify = function(msg, level)
+    if level == vim.log.levels.WARN then
+      table.insert(warns, msg)
+    end
+  end
   hn.setup({ prefix = "<leader>h" }) -- the user's config (e.g. lazy.nvim opts)
   hn.setup() -- the sidebar daemon's VimEnter setup()
   vim.notify = orig_notify
@@ -32,7 +36,11 @@ T.test("init: calling setup() again keeps a map the user set after the first cal
   hn.setup({ prefix = "<leader>u" })
   vim.keymap.set("n", " ul", "<cmd>echo 'user owns this'<cr>") -- user remaps after setup
   local warns = {}
-  vim.notify = function(msg, level) if level == vim.log.levels.WARN then table.insert(warns, msg) end end
+  vim.notify = function(msg, level)
+    if level == vim.log.levels.WARN then
+      table.insert(warns, msg)
+    end
+  end
   hn.setup()
   vim.notify = orig_notify
   hn.config = saved_config
@@ -45,7 +53,9 @@ T.test("init: comment_line adds a decorated comment via stubbed input", function
   comments.clear()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub comment") end
+  ui.input_comment = function(cb)
+    cb("stub comment")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "one", "two" })
   vim.api.nvim_set_current_buf(b)
@@ -61,7 +71,9 @@ T.test("init: comment_range keeps the public line-range API", function()
   comments.clear()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub range") end
+  ui.input_comment = function(cb)
+    cb("stub range")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "one", "two", "three", "four" })
   vim.api.nvim_set_current_buf(b)
@@ -78,7 +90,9 @@ T.test("init: comment_selection uses the visual marks", function()
   comments.clear()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub sel") end
+  ui.input_comment = function(cb)
+    cb("stub sel")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "a", "b", "c", "d" })
   vim.api.nvim_set_current_buf(b)
@@ -94,7 +108,9 @@ T.test("init: comment_selection normalizes reversed marks", function()
   comments.clear()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub sel") end
+  ui.input_comment = function(cb)
+    cb("stub sel")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "a", "b", "c", "d" })
   vim.api.nvim_set_current_buf(b)
@@ -116,7 +132,9 @@ T.test("init: edit_comment updates text and refreshes its callout", function()
   local c = comments.get(id)
 
   local original_input = vim.ui.input
-  vim.ui.input = function(_, cb) cb("new text") end
+  vim.ui.input = function(_, cb)
+    cb("new text")
+  end
   hn.edit_comment(c)
   vim.ui.input = original_input
 
@@ -124,14 +142,18 @@ T.test("init: edit_comment updates text and refreshes its callout", function()
   local marks = vim.api.nvim_buf_get_extmarks(b, comments.ns, 0, -1, { details = true })
   local callout_text
   for _, mark in ipairs(marks) do
-    if mark[4].virt_lines then callout_text = mark[4].virt_lines[1][2][1] end
+    if mark[4].virt_lines then
+      callout_text = mark[4].virt_lines[1][2][1]
+    end
   end
   T.ok(callout_text and callout_text:find("new text", 1, true), "callout shows edited text")
 end)
 
 T.test("init: git context returns nil when git cannot spawn", function()
   local original = vim.system
-  vim.system = function() error("ENOENT: git") end
+  vim.system = function()
+    error("ENOENT: git")
+  end
   local ok, context = pcall(hn._git_context)
   vim.system = original
   T.ok(ok)
@@ -150,10 +172,17 @@ T.test("init: send_all formats, dispatches, clears", function()
   local agents = require("rex-nvim.agents")
   local sent = {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
-  ui.pick_agent = function(_, cb) cb({ block_id = "wZ:p9", title = "π", status = "idle" }) end
-  dispatch.send = function(block, text, opts) sent = { block, text, opts }; return true end
+  ui.pick_agent = function(_, cb)
+    cb({ block_id = "wZ:p9", title = "π", status = "idle" })
+  end
+  dispatch.send = function(block, text, opts)
+    sent = { block, text, opts }
+    return true
+  end
   local dir = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(b), ":h")
-  agents.list = function() return { { block_id = "wZ:p9", title = "π", status = "idle", cwd = dir } } end
+  agents.list = function()
+    return { { block_id = "wZ:p9", title = "π", status = "idle", cwd = dir } }
+  end
 
   hn.send_all({ submit = false })
   ui.pick_agent, dispatch.send, agents.list = o1, o2, o3
@@ -177,10 +206,20 @@ T.test("init: send_all warns once when the resolved agent is working", function(
   local agents = require("rex-nvim.agents")
   local warns = {}
   local o1, o2, o3, on = ui.pick_agent, dispatch.send, agents.list, vim.notify
-  ui.pick_agent = function() error("picker must not open for a lone agent") end
-  dispatch.send = function() return true end
-  agents.list = function() return { { block_id = "wZ:p9", window_id = "wZ:t1", kind = "pi", title = "pi", status = "working", cwd = "/x/y/z" } } end
-  vim.notify = function(msg, level) if level == vim.log.levels.WARN then table.insert(warns, msg) end end
+  ui.pick_agent = function()
+    error("picker must not open for a lone agent")
+  end
+  dispatch.send = function()
+    return true
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", window_id = "wZ:t1", kind = "pi", title = "pi", status = "working", cwd = "/x/y/z" } }
+  end
+  vim.notify = function(msg, level)
+    if level == vim.log.levels.WARN then
+      table.insert(warns, msg)
+    end
+  end
 
   hn.send_all({ submit = true })
   ui.pick_agent, dispatch.send, agents.list, vim.notify = o1, o2, o3, on
@@ -201,8 +240,14 @@ T.test("init: send_all shows the picker when agents are ambiguous", function()
   local agents = require("rex-nvim.agents")
   local picked, sent = false, {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
-  ui.pick_agent = function(l, cb) picked = true; cb(l[1]) end
-  dispatch.send = function(block) sent = { block }; return true end
+  ui.pick_agent = function(l, cb)
+    picked = true
+    cb(l[1])
+  end
+  dispatch.send = function(block)
+    sent = { block }
+    return true
+  end
   agents.list = function()
     return {
       { block_id = "wA:p1", window_id = "wA:t1", title = "pi", status = "idle" },
@@ -229,9 +274,16 @@ T.test("init: send_all skips the picker for a lone agent", function()
   local agents = require("rex-nvim.agents")
   local picked, sent = false, {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
-  ui.pick_agent = function() picked = true end
-  dispatch.send = function(block) sent = { block }; return true end
-  agents.list = function() return { { block_id = "wZ:p9", window_id = "wZ:t1", title = "pi", status = "idle" } } end
+  ui.pick_agent = function()
+    picked = true
+  end
+  dispatch.send = function(block)
+    sent = { block }
+    return true
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", window_id = "wZ:t1", title = "pi", status = "idle" } }
+  end
 
   hn.send_all({ submit = false })
   ui.pick_agent, dispatch.send, agents.list = o1, o2, o3
@@ -251,9 +303,15 @@ T.test("init: send_all retains comments when dispatch.send fails", function()
   local dispatch = require("rex-nvim.dispatch")
   local agents = require("rex-nvim.agents")
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
-  ui.pick_agent = function(_, cb) cb({ block_id = "wZ:p9", title = "π", status = "idle" }) end
-  dispatch.send = function() return false, "boom" end
-  agents.list = function() return { { block_id = "wZ:p9", title = "π", status = "idle" } } end
+  ui.pick_agent = function(_, cb)
+    cb({ block_id = "wZ:p9", title = "π", status = "idle" })
+  end
+  dispatch.send = function()
+    return false, "boom"
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", title = "π", status = "idle" } }
+  end
 
   hn.send_all({ submit = false })
   ui.pick_agent, dispatch.send, agents.list = o1, o2, o3
@@ -284,9 +342,16 @@ T.test("init: ref_range sends a bare citation, never submits, keeps comments", f
   local agents = require("rex-nvim.agents")
   local sent = {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
-  ui.pick_agent = function() error("picker must not open for a lone agent") end
-  dispatch.send = function(block, text, opts) sent = { block, text, opts }; return true end
-  agents.list = function() return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } } end
+  ui.pick_agent = function()
+    error("picker must not open for a lone agent")
+  end
+  dispatch.send = function(block, text, opts)
+    sent = { block, text, opts }
+    return true
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } }
+  end
 
   hn.ref_range(2, 3)
   ui.pick_agent, dispatch.send, agents.list = o1, o2, o3
@@ -309,8 +374,13 @@ T.test("init: ref_range shortens against the picked agent's cwd, not the buffer'
   local sent = {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
   -- Two agents → the picker runs, so the cwd is only known after resolution.
-  ui.pick_agent = function(l, cb) cb(l[2]) end
-  dispatch.send = function(_, text) sent = { text }; return true end
+  ui.pick_agent = function(l, cb)
+    cb(l[2])
+  end
+  dispatch.send = function(_, text)
+    sent = { text }
+    return true
+  end
   agents.list = function()
     return {
       { block_id = "wA:p1", window_id = "wA:t1", title = "pi", status = "idle", cwd = "/repo" },
@@ -339,9 +409,18 @@ T.test("init: ref_range warns on an unsaved buffer but still sends", function()
   local warns, sent = {}, {}
   local o1, o2, o3, on = ui.pick_agent, dispatch.send, agents.list, vim.notify
   ui.pick_agent = function() end
-  dispatch.send = function(_, text) sent = { text }; return true end
-  agents.list = function() return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } } end
-  vim.notify = function(msg, level) if level == vim.log.levels.WARN then table.insert(warns, msg) end end
+  dispatch.send = function(_, text)
+    sent = { text }
+    return true
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } }
+  end
+  vim.notify = function(msg, level)
+    if level == vim.log.levels.WARN then
+      table.insert(warns, msg)
+    end
+  end
 
   hn.ref_range(1, 1)
   ui.pick_agent, dispatch.send, agents.list, vim.notify = o1, o2, o3, on
@@ -359,8 +438,14 @@ T.test("init: ref_range refuses a buffer with no file", function()
   local dispatch = require("rex-nvim.dispatch")
   local warns = {}
   local o1, on = dispatch.send, vim.notify
-  dispatch.send = function() error("must not dispatch a nameless buffer") end
-  vim.notify = function(msg, level) if level == vim.log.levels.WARN then table.insert(warns, msg) end end
+  dispatch.send = function()
+    error("must not dispatch a nameless buffer")
+  end
+  vim.notify = function(msg, level)
+    if level == vim.log.levels.WARN then
+      table.insert(warns, msg)
+    end
+  end
 
   hn.ref_range(1, 1)
   dispatch.send, vim.notify = o1, on
@@ -382,8 +467,13 @@ T.test("init: ref_line and ref_selection resolve their own span", function()
   local sent = {}
   local o1, o2, o3 = ui.pick_agent, dispatch.send, agents.list
   ui.pick_agent = function() end
-  dispatch.send = function(_, text) sent[#sent + 1] = text; return true end
-  agents.list = function() return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } } end
+  dispatch.send = function(_, text)
+    sent[#sent + 1] = text
+    return true
+  end
+  agents.list = function()
+    return { { block_id = "wZ:p9", title = "pi", status = "idle", cwd = "/repo" } }
+  end
 
   hn.ref_line()
   vim.api.nvim_buf_set_mark(b, "<", 2, 0, {})
@@ -404,14 +494,30 @@ local function with_agents(list, spawned, fn)
   local ui = require("rex-nvim.ui")
   local rec = {}
   local saved = { dispatch.send, agents.list, spawn.start, ui.pick_agent, vim.deepcopy(hn.config), dispatch.focus }
-  dispatch.focus = function(block) rec.focused = block; return true end
-  dispatch.send = function(block, _, opts) rec.sent, rec.opts = block, opts; return true end
-  agents.list = function() rec.listed = true; return vim.deepcopy(list) end
-  spawn.start = function(spec, cb) rec.spec = spec; cb(spawned) end
-  ui.pick_agent = function(l) rec.picker = l end
+  dispatch.focus = function(block)
+    rec.focused = block
+    return true
+  end
+  dispatch.send = function(block, _, opts)
+    rec.sent, rec.opts = block, opts
+    return true
+  end
+  agents.list = function()
+    rec.listed = true
+    return vim.deepcopy(list)
+  end
+  spawn.start = function(spec, cb)
+    rec.spec = spec
+    cb(spawned)
+  end
+  ui.pick_agent = function(l)
+    rec.picker = l
+  end
   local ok, err = pcall(fn, rec)
   dispatch.send, agents.list, spawn.start, ui.pick_agent, hn.config, dispatch.focus = unpack(saved)
-  if not ok then error(err, 0) end
+  if not ok then
+    error(err, 0)
+  end
   return rec
 end
 
@@ -478,13 +584,17 @@ end)
 
 T.test("init: preferred_agent picks its program among several agents", function()
   one_comment("/tmp/hn-spawn-6.lua")
-  local rec = with_agents({
-    { block_id = "b:pi", program = "pi", kind = "pi" },
-    { block_id = "b:claude", program = "claude", kind = "claude-code" },
-  }, fresh, function()
-    hn.config.preferred_agent = { cmd = "claude" }
-    hn.send_all({ submit = false })
-  end)
+  local rec = with_agents(
+    {
+      { block_id = "b:pi", program = "pi", kind = "pi" },
+      { block_id = "b:claude", program = "claude", kind = "claude-code" },
+    },
+    fresh,
+    function()
+      hn.config.preferred_agent = { cmd = "claude" }
+      hn.send_all({ submit = false })
+    end
+  )
   T.eq(rec.picker, nil)
   T.eq(rec.sent, "b:claude")
 end)
@@ -532,7 +642,9 @@ T.test("init: a failed send does not move focus", function()
   local dispatch = require("rex-nvim.dispatch")
   local rec = with_agents({ { block_id = "b:claude", program = "claude" } }, fresh, function()
     hn.config.focus_agent = true
-    dispatch.send = function() return false, "boom" end
+    dispatch.send = function()
+      return false, "boom"
+    end
     local on = vim.notify
     vim.notify = function() end
     hn.send_all({ submit = false })

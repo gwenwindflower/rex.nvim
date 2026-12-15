@@ -2,13 +2,16 @@ local dispatch = require("rex-nvim.dispatch")
 
 local function recorder(fail_on)
   local calls = {}
-  return calls, {
-    call = function(session, method, payload)
-      table.insert(calls, { session, method, payload.block_id, payload.event.type, payload.event.payload })
-      if fail_on and #calls == fail_on then return nil, "boom" end
-      return {}
-    end,
-  }
+  return calls,
+    {
+      call = function(session, method, payload)
+        table.insert(calls, { session, method, payload.block_id, payload.event.type, payload.event.payload })
+        if fail_on and #calls == fail_on then
+          return nil, "boom"
+        end
+        return {}
+      end,
+    }
 end
 
 local function with_session(fn)
@@ -16,7 +19,9 @@ local function with_session(fn)
   vim.env.REX_SESSION = "s:1"
   local ok, err = pcall(fn)
   vim.env.REX_SESSION = saved
-  if not ok then error(err, 0) end
+  if not ok then
+    error(err, 0)
+  end
 end
 
 T.test("dispatch: paste mode pastes text only, no Enter", function()
@@ -61,7 +66,12 @@ end)
 T.test("dispatch: focus focuses the agent's block", function()
   with_session(function()
     local got
-    local rpc = { call = function(session, method, payload) got = { session, method, payload }; return {} end }
+    local rpc = {
+      call = function(session, method, payload)
+        got = { session, method, payload }
+        return {}
+      end,
+    }
     T.ok(dispatch.focus("b:1", rpc))
     T.eq(got, { "s:1", "session.focus_block", { session_id = "s:1", block_id = "b:1" } })
   end)
@@ -69,7 +79,11 @@ end)
 
 T.test("dispatch: focus failure returns err", function()
   with_session(function()
-    local ok, err = dispatch.focus("b:1", { call = function() return nil, "not_found" end })
+    local ok, err = dispatch.focus("b:1", {
+      call = function()
+        return nil, "not_found"
+      end,
+    })
     T.eq(ok, false)
     T.eq(err, "focus failed: not_found")
   end)

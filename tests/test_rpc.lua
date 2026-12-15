@@ -4,7 +4,11 @@ local rpc = require("rex-nvim.rpc")
 local function unmask(frame)
   local b2 = frame:byte(2)
   local len, off = bit.band(b2, 0x7F), 3
-  if len == 126 then off = 5 elseif len == 127 then off = 11 end
+  if len == 126 then
+    off = 5
+  elseif len == 127 then
+    off = 11
+  end
   local mask = { frame:byte(off, off + 3) }
   local out = {}
   for i = off + 4, #frame do

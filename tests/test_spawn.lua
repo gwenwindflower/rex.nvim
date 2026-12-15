@@ -8,12 +8,16 @@ local function fake_rpc(script, split_err)
     call = function(_, method, payload)
       if method == "block.method" then
         state.calls[payload.method] = payload
-        if payload.method == "size" then return { columns = 100, rows = 50, cell_width_px = 8, cell_height_px = 16 } end
+        if payload.method == "size" then
+          return { columns = 100, rows = 50, cell_width_px = 8, cell_height_px = 16 }
+        end
         return {}
       end
       state.calls[method] = payload
       if method == "session.new_split" then
-        if split_err then return nil, split_err end
+        if split_err then
+          return nil, split_err
+        end
         return { block_ids = { "b:new" } }
       end
       return {}
@@ -34,8 +38,12 @@ local function run(spec, state)
   local got
   local saved = { spawn.poll_ms, vim.env.REX_SESSION, vim.env.REX_BLOCK }
   spawn.poll_ms, vim.env.REX_SESSION, vim.env.REX_BLOCK = 1, "s:1", "b:nvim"
-  spawn.start(spec, function(agent, err) got = { agent = agent, err = err } end, state.rpc)
-  vim.wait(1000, function() return got ~= nil end, 1)
+  spawn.start(spec, function(agent, err)
+    got = { agent = agent, err = err }
+  end, state.rpc)
+  vim.wait(1000, function()
+    return got ~= nil
+  end, 1)
   spawn.poll_ms, vim.env.REX_SESSION, vim.env.REX_BLOCK = unpack(saved)
   return got
 end
@@ -43,8 +51,10 @@ end
 T.test("spawn: normalize accepts a string, an argv list, or a table", function()
   T.eq(spawn.normalize("claude --resume").cmd, { "claude", "--resume" })
   T.eq(spawn.normalize({ "codex", "-a" }).cmd, { "codex", "-a" })
-  T.eq(spawn.normalize({ cmd = "/opt/bin/claude", split = "below", ratio = 30, float = true, submit = true }),
-    { cmd = { "/opt/bin/claude" }, name = "claude", split = "below", ratio = 30, float = true, submit = true })
+  T.eq(
+    spawn.normalize({ cmd = "/opt/bin/claude", split = "below", ratio = 30, float = true, submit = true }),
+    { cmd = { "/opt/bin/claude" }, name = "claude", split = "below", ratio = 30, float = true, submit = true }
+  )
   local d = spawn.normalize("pi")
   T.eq({ d.split, d.ratio, d.float, d.submit }, { "right", 50, false, false })
   T.ok(select(2, spawn.normalize({ cmd = "pi", split = "up" })))
@@ -80,14 +90,18 @@ end)
 
 T.test("spawn: float hugs the split edge", function()
   local cases = {
-    right = { 0.7, 0, 0.3, 1 }, left = { 0, 0, 0.3, 1 },
-    below = { 0, 0.7, 1, 0.3 }, above = { 0, 0, 1, 0.3 },
+    right = { 0.7, 0, 0.3, 1 },
+    left = { 0, 0, 0.3, 1 },
+    below = { 0, 0.7, 1, 0.3 },
+    above = { 0, 0, 1, 0.3 },
   }
   for split, want in pairs(cases) do
     local state = fake_rpc({ { paste = true } })
     run({ cmd = "pi", split = split, ratio = 30, float = true }, state)
     local got = state.calls["session.float_block"].bounds
-    for i = 1, 4 do T.ok(math.abs(got[i] - want[i]) < 1e-9, split .. " bounds " .. vim.inspect(got)) end
+    for i = 1, 4 do
+      T.ok(math.abs(got[i] - want[i]) < 1e-9, split .. " bounds " .. vim.inspect(got))
+    end
   end
 end)
 

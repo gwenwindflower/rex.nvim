@@ -3,7 +3,9 @@ local M = {}
 function M.format(items, opts)
   opts = opts or {}
   local header = "Code review comments from my editor"
-  if opts.header_context then header = header .. " (" .. opts.header_context .. ")" end
+  if opts.header_context then
+    header = header .. " (" .. opts.header_context .. ")"
+  end
   local lines = { header .. ":", "" }
   for i, item in ipairs(items) do
     local c = item.comment

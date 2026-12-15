@@ -41,7 +41,9 @@ end)
 T.test("commands: run comment forwards the command range", function()
   local got
   local orig = hn.comment_range
-  hn.comment_range = function(s, e) got = { s, e } end
+  hn.comment_range = function(s, e)
+    got = { s, e }
+  end
   commands.run({ fargs = { "comment" }, line1 = 2, line2 = 4 })
   hn.comment_range = orig
   T.eq(got, { 2, 4 })
@@ -57,7 +59,9 @@ local function comment_after(keys, range)
   commands.register()
   local got
   local orig = hn.comment_range
-  hn.comment_range = function(s, e) got = { s, e } end
+  hn.comment_range = function(s, e)
+    got = { s, e }
+  end
   vim.cmd(range .. "Rex comment")
   hn.comment_range = orig
   return got
@@ -74,7 +78,9 @@ end)
 T.test("commands: run send/submit map to the send_all submit flag", function()
   local got
   local orig = hn.send_all
-  hn.send_all = function(opts) got = opts end
+  hn.send_all = function(opts)
+    got = opts
+  end
   commands.run({ fargs = { "send" } })
   T.eq(got, { submit = false })
   commands.run({ fargs = { "submit" } })
@@ -85,7 +91,9 @@ end)
 T.test("commands: run ref forwards the range", function()
   local got
   local orig = hn.ref_range
-  hn.ref_range = function(s, e) got = { s, e } end
+  hn.ref_range = function(s, e)
+    got = { s, e }
+  end
   commands.run({ fargs = { "ref" }, line1 = 4, line2 = 9 })
   hn.ref_range = orig
   T.eq(got, { 4, 9 })
@@ -94,7 +102,9 @@ end)
 T.test("commands: run list maps to list_comments", function()
   local got
   local orig = hn.list_comments
-  hn.list_comments = function() got = true end
+  hn.list_comments = function()
+    got = true
+  end
   commands.run({ fargs = { "list" } })
   T.eq(got, true)
   hn.list_comments = orig
@@ -103,7 +113,9 @@ end)
 T.test("commands: run notifies on missing or unknown subcommand", function()
   local orig = vim.notify
   local msgs = {}
-  vim.notify = function(msg, level) msgs[#msgs + 1] = { msg, level } end
+  vim.notify = function(msg, level)
+    msgs[#msgs + 1] = { msg, level }
+  end
   commands.run({ fargs = {} })
   commands.run({ fargs = { "bogus" } })
   vim.notify = orig
@@ -117,7 +129,9 @@ T.test("commands: :Rex comment annotates the cursor line", function()
   commands.register()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub") end
+  ui.input_comment = function(cb)
+    cb("stub")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "one", "two", "three" })
   vim.api.nvim_set_current_buf(b)
@@ -133,7 +147,9 @@ T.test("commands: :<range>Rex comment annotates the range", function()
   commands.register()
   local ui = require("rex-nvim.ui")
   local orig = ui.input_comment
-  ui.input_comment = function(cb) cb("stub") end
+  ui.input_comment = function(cb)
+    cb("stub")
+  end
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, { "a", "b", "c", "d" })
   vim.api.nvim_set_current_buf(b)

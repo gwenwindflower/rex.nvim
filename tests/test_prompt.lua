@@ -2,8 +2,10 @@ local prompt = require("rex-nvim.prompt")
 
 T.test("prompt: single comment, no git context", function()
   local s = prompt.format({
-    { comment = { file = "/tmp/x.py", start_line = 5, end_line = 5, text = "rename to double" },
-      snippet = { "def f(x): return x*2" } },
+    {
+      comment = { file = "/tmp/x.py", start_line = 5, end_line = 5, text = "rename to double" },
+      snippet = { "def f(x): return x*2" },
+    },
   }, {})
   local expected = table.concat({
     "Code review comments from my editor:",
@@ -19,10 +21,11 @@ end)
 
 T.test("prompt: multiple comments numbered, snippet capped at 3 lines, header context", function()
   local s = prompt.format({
-    { comment = { file = "a.rs", start_line = 1, end_line = 9, text = "c1" },
-      snippet = { "l1", "l2", "l3", "l4", "l5" } },
-    { comment = { file = "b.rs", start_line = 2, end_line = 3, text = "c2" },
-      snippet = { "x", "y" } },
+    {
+      comment = { file = "a.rs", start_line = 1, end_line = 9, text = "c1" },
+      snippet = { "l1", "l2", "l3", "l4", "l5" },
+    },
+    { comment = { file = "b.rs", start_line = 2, end_line = 3, text = "c2" }, snippet = { "x", "y" } },
   }, { header_context = "repo: demo, branch: main" })
   T.ok(s:find("Code review comments from my editor (repo: demo, branch: main):", 1, true) == 1)
   T.ok(s:find("1. a.rs:1-9", 1, true))
@@ -52,13 +55,14 @@ end)
 
 T.test("prompt: single-line sub-span renders path:line:colStart-colEnd", function()
   -- 0-indexed start col 4, exclusive end col 9 -> 1-indexed inclusive 5-9.
-  T.eq(prompt.location({ file = "/repo/a.rs", start_line = 12, end_line = 12, cols = { 4, 9 } }, "/repo"),
-    "a.rs:12:5-9")
+  T.eq(
+    prompt.location({ file = "/repo/a.rs", start_line = 12, end_line = 12, cols = { 4, 9 } }, "/repo"),
+    "a.rs:12:5-9"
+  )
 end)
 
 T.test("prompt: multi-line span keeps a line-only location", function()
-  T.eq(prompt.location({ file = "/repo/a.rs", start_line = 12, end_line = 14, cols = { 4, 9 } }, "/repo"),
-    "a.rs:12-14")
+  T.eq(prompt.location({ file = "/repo/a.rs", start_line = 12, end_line = 14, cols = { 4, 9 } }, "/repo"), "a.rs:12-14")
 end)
 
 T.test("prompt: _relpath shortens against the cwd, keeps outside paths absolute", function()

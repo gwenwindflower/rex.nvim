@@ -4,7 +4,9 @@ local comments = require("rex-nvim.comments")
 local function scratch_named(lines, name)
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, lines)
-  if name then vim.api.nvim_buf_set_name(b, name) end
+  if name then
+    vim.api.nvim_buf_set_name(b, name)
+  end
   return b
 end
 
@@ -29,7 +31,9 @@ local function region(lines, keys, selection)
   vim.cmd("normal! gg0" .. keys .. "\27")
   local span = ui.visual_region()
   vim.o.selection = saved
-  local text = span.cols and vim.api.nvim_buf_get_text(b, span.start_line - 1, span.cols[1], span.end_line - 1, span.cols[2], {}) or nil
+  local text = span.cols
+      and vim.api.nvim_buf_get_text(b, span.start_line - 1, span.cols[1], span.end_line - 1, span.cols[2], {})
+    or nil
   return span, text
 end
 
@@ -133,9 +137,15 @@ T.test("ui: decorate rails each line in the sign column + a callout, undecorate 
   local marks = vim.api.nvim_buf_get_extmarks(b, comments.ns, 0, -1, { details = true })
   local bars, tinted, callout = 0, 0, nil
   for _, m in ipairs(marks) do
-    if m[4].sign_text then bars = bars + 1 end
-    if m[4].line_hl_group then tinted = tinted + 1 end
-    if m[4].virt_lines then callout = m end
+    if m[4].sign_text then
+      bars = bars + 1
+    end
+    if m[4].line_hl_group then
+      tinted = tinted + 1
+    end
+    if m[4].virt_lines then
+      callout = m
+    end
   end
   T.eq(bars, 2, "one sign-column rail cell per annotated line")
   T.eq(tinted, 2, "one background tint per annotated line")
@@ -164,19 +174,22 @@ T.test("ui: one-line decoration marks a single line", function()
   local marks = vim.api.nvim_buf_get_extmarks(b, comments.ns, 0, -1, { details = true })
   local bars = 0
   for _, m in ipairs(marks) do
-    if m[4].sign_text then bars = bars + 1 end
+    if m[4].sign_text then
+      bars = bars + 1
+    end
   end
   T.eq(bars, 1)
 end)
 
 T.test("ui: comment row format", function()
-  T.eq(ui.comment_row({ file = "/a/b/mod.rs", start_line = 3, end_line = 9, text = "tidy" }),
-    "mod.rs:3-9  tidy")
+  T.eq(ui.comment_row({ file = "/a/b/mod.rs", start_line = 3, end_line = 9, text = "tidy" }), "mod.rs:3-9  tidy")
 end)
 
 local function list_keymap(buf, lhs)
   for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
-    if m.lhs == lhs then return m.callback end
+    if m.lhs == lhs then
+      return m.callback
+    end
   end
 end
 
@@ -202,7 +215,9 @@ T.test("ui: deleting the last comment closes the window", function()
   local id = comments.add(b, { start_line = 1, end_line = 1 }, "only")
   ui.comment_list({
     edit = function() end,
-    delete = function(c) comments.delete(c.id) end,
+    delete = function(c)
+      comments.delete(c.id)
+    end,
   })
   local win = vim.api.nvim_get_current_win()
   local list_buf = vim.api.nvim_get_current_buf()

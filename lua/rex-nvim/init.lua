@@ -47,7 +47,9 @@ function M.setup(config)
   M.config = vim.tbl_deep_extend("force", M.config, config or {})
   if M.config.preferred_agent then
     local _, err = spawn.normalize(M.config.preferred_agent)
-    if err then vim.notify("rex-nvim: " .. err, vim.log.levels.ERROR) end
+    if err then
+      vim.notify("rex-nvim: " .. err, vim.log.levels.ERROR)
+    end
   end
   -- Ensure :Rex is registered (also done from plugin/rex-nvim.lua).
   require("rex-nvim.commands").register()
@@ -56,13 +58,27 @@ function M.setup(config)
   -- your own; see :help rex-nvim.
   if M.config.keymaps then
     local p = M.config.prefix
-    map("x", p .. "c", function() M.comment_selection() end, "rex-nvim: comment selection")
-    map("n", p .. "c", function() M.comment_line() end, "rex-nvim: comment line")
-    map("n", p .. "l", function() M.list_comments() end, "rex-nvim: list comments")
-    map("n", p .. "s", function() M.send_all({ submit = false }) end, "rex-nvim: paste comments to agent")
-    map("n", p .. "S", function() M.send_all({ submit = true }) end, "rex-nvim: send comments to agent")
-    map("x", p .. "i", function() M.ref_selection() end, "rex-nvim: reference selection at agent cursor")
-    map("n", p .. "i", function() M.ref_line() end, "rex-nvim: reference line at agent cursor")
+    map("x", p .. "c", function()
+      M.comment_selection()
+    end, "rex-nvim: comment selection")
+    map("n", p .. "c", function()
+      M.comment_line()
+    end, "rex-nvim: comment line")
+    map("n", p .. "l", function()
+      M.list_comments()
+    end, "rex-nvim: list comments")
+    map("n", p .. "s", function()
+      M.send_all({ submit = false })
+    end, "rex-nvim: paste comments to agent")
+    map("n", p .. "S", function()
+      M.send_all({ submit = true })
+    end, "rex-nvim: send comments to agent")
+    map("x", p .. "i", function()
+      M.ref_selection()
+    end, "rex-nvim: reference selection at agent cursor")
+    map("n", p .. "i", function()
+      M.ref_line()
+    end, "rex-nvim: reference line at agent cursor")
   end
 end
 
@@ -125,14 +141,18 @@ end
 
 function M._git_context(cwd)
   local ok, r = pcall(function()
-    return vim.system({ "git", "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD" },
-      { text = true, cwd = cwd }):wait()
+    return vim
+      .system({ "git", "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD" }, { text = true, cwd = cwd })
+      :wait()
   end)
-  if not ok or r.code ~= 0 then return nil end
+  if not ok or r.code ~= 0 then
+    return nil
+  end
   local root, branch = r.stdout:match("([^\n]*)\n([^\n]*)")
-  if not root then return nil end
-  return string.format("repo: %s, branch: %s",
-    vim.fn.fnamemodify(vim.trim(root), ":t"), vim.trim(branch))
+  if not root then
+    return nil
+  end
+  return string.format("repo: %s, branch: %s", vim.fn.fnamemodify(vim.trim(root), ":t"), vim.trim(branch))
 end
 
 -- Single funnel for every send (pending comments and bare references alike), so
@@ -146,7 +166,9 @@ local function deliver_to_agent(build_payload, opts, on_sent)
     vim.notify("rex-nvim: " .. err, vim.log.levels.ERROR)
     return
   end
-  if M.config.agent_scope == "tab" then agent_list = agents.in_tab(agent_list) end
+  if M.config.agent_scope == "tab" then
+    agent_list = agents.in_tab(agent_list)
+  end
   local preferred = M.config.preferred_agent and spawn.normalize(M.config.preferred_agent)
   local function deliver(agent)
     if agent.status == "working" then
@@ -161,7 +183,9 @@ local function deliver_to_agent(build_payload, opts, on_sent)
     on_sent(agent, payload)
     if M.config.focus_agent then
       local fok, ferr = dispatch.focus(agent.block_id)
-      if not fok then vim.notify("rex-nvim: " .. ferr, vim.log.levels.WARN) end
+      if not fok then
+        vim.notify("rex-nvim: " .. ferr, vim.log.levels.WARN)
+      end
     end
   end
   -- Nobody to send to: start the preferred agent and send once it's ready.
@@ -203,16 +227,20 @@ function M.send_all(opts)
   local first_file = list[1].file
   local cwd = first_file ~= "" and vim.fn.fnamemodify(first_file, ":h") or nil
   local header_context = M._git_context(cwd)
-  deliver_to_agent(function(agent)
-    return prompt.format(items, { header_context = header_context, cwd = agent.cwd })
-  end, opts, function(agent)
-    if M.config.clear_after_send then
-      for _, c in ipairs(list) do
-        M.delete_comment(c)
+  deliver_to_agent(
+    function(agent)
+      return prompt.format(items, { header_context = header_context, cwd = agent.cwd })
+    end,
+    opts,
+    function(agent)
+      if M.config.clear_after_send then
+        for _, c in ipairs(list) do
+          M.delete_comment(c)
+        end
       end
+      vim.notify(string.format("rex-nvim: sent %d comment(s) to %s", #list, agent.title))
     end
-    vim.notify(string.format("rex-nvim: sent %d comment(s) to %s", #list, agent.title))
-  end)
+  )
 end
 
 -- Range primitive behind ref_line(), ref_selection(), and :Rex ref. Sends a
@@ -235,8 +263,7 @@ function M.ref_range(start_line, end_line)
     -- invisible to whoever opens it. Worth saying out loud; not worth blocking
     -- over. Only after a send, so a cancelled picker stays silent.
     if vim.bo[bufnr].modified then
-      vim.notify("rex-nvim: buffer has unsaved changes — the agent reads the file on disk",
-        vim.log.levels.WARN)
+      vim.notify("rex-nvim: buffer has unsaved changes — the agent reads the file on disk", vim.log.levels.WARN)
     end
   end)
 end

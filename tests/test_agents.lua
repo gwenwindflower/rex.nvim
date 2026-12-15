@@ -1,20 +1,24 @@
 local agents = require("rex-nvim.agents")
 
-local blocks = { blocks = {
-  { block_id = "b:self", window_id = "w:1", label = "shell" },
-  { block_id = "b:pi", window_id = "w:1", label = "shell" },
-  { block_id = "b:claude", window_id = "w:2", label = "review" },
-  { block_id = "b:zsh", window_id = "w:2", label = "shell" },
-} }
+local blocks = {
+  blocks = {
+    { block_id = "b:self", window_id = "w:1", label = "shell" },
+    { block_id = "b:pi", window_id = "w:1", label = "shell" },
+    { block_id = "b:claude", window_id = "w:2", label = "review" },
+    { block_id = "b:zsh", window_id = "w:2", label = "shell" },
+  },
+}
 
 local responses = {
   ["b:pi process"] = { foreground = { pid = 1, argv0 = "/usr/local/bin/pi", cwd = "/tmp/proj-a" } },
   ["b:pi program_status"] = { records = {} },
   ["b:claude process"] = { foreground = { pid = 2, argv0 = "claude", cwd = "/tmp/proj-b" } },
-  ["b:claude program_status"] = { records = {
-    { id = "sub", state = "idle" },
-    { state = "working", effective_app = "claude-code", owner = { pid = 2 } },
-  } },
+  ["b:claude program_status"] = {
+    records = {
+      { id = "sub", state = "idle" },
+      { state = "working", effective_app = "claude-code", owner = { pid = 2 } },
+    },
+  },
   ["b:zsh process"] = { foreground = { pid = 3, argv0 = "-zsh", cwd = "/tmp" } },
   ["b:zsh program_status"] = { records = { { state = "working", app = "cargo", owner = { pid = 99 } } } },
 }
@@ -23,16 +27,26 @@ local responses = {
 -- every call with `fail`.
 local function fake_rpc(fail)
   local function answer(method, payload)
-    if fail then return nil, fail end
-    if method == "session.list_blocks" then return blocks end
+    if fail then
+      return nil, fail
+    end
+    if method == "session.list_blocks" then
+      return blocks
+    end
     local resp = responses[payload.block_id .. " " .. payload.method]
-    if resp then return resp end
+    if resp then
+      return resp
+    end
     return nil, "method_not_found"
   end
   return {
-    call = function(_, method, payload) return answer(method, payload) end,
+    call = function(_, method, payload)
+      return answer(method, payload)
+    end,
     batch = function(_, calls)
-      if fail then return nil, fail end
+      if fail then
+        return nil, fail
+      end
       local out = {}
       for i, c in ipairs(calls) do
         local r, e = answer(c[1], c[2])
@@ -45,10 +59,17 @@ end
 
 local function with_env(env, fn)
   local saved = {}
-  for k, v in pairs(env) do saved[k] = vim.env[k]; vim.env[k] = v end
+  for k, v in pairs(env) do
+    saved[k] = vim.env[k]
+    vim.env[k] = v
+  end
   local ok, err = pcall(fn)
-  for k in pairs(env) do vim.env[k] = saved[k] end
-  if not ok then error(err, 0) end
+  for k in pairs(env) do
+    vim.env[k] = saved[k]
+  end
+  if not ok then
+    error(err, 0)
+  end
 end
 
 T.test("agents: lists agent blocks in the session, skipping our own", function()
@@ -57,10 +78,32 @@ T.test("agents: lists agent blocks in the session, skipping our own", function()
     T.eq(err, nil)
     T.eq(#list, 2)
     -- sorted by title: "pi" < "review"
-    T.eq(list[1], { block_id = "b:pi", window_id = "w:1", same_window = true,
-      kind = "pi", program = "pi", status = "unknown", cwd = "/tmp/proj-a", title = "pi" })
-    T.eq(list[2], { block_id = "b:claude", window_id = "w:2", same_window = false,
-      kind = "claude-code", program = "claude", status = "working", cwd = "/tmp/proj-b", title = "review" })
+    T.eq(
+      list[1],
+      {
+        block_id = "b:pi",
+        window_id = "w:1",
+        same_window = true,
+        kind = "pi",
+        program = "pi",
+        status = "unknown",
+        cwd = "/tmp/proj-a",
+        title = "pi",
+      }
+    )
+    T.eq(
+      list[2],
+      {
+        block_id = "b:claude",
+        window_id = "w:2",
+        same_window = false,
+        kind = "claude-code",
+        program = "claude",
+        status = "working",
+        cwd = "/tmp/proj-b",
+        title = "review",
+      }
+    )
   end)
 end)
 
@@ -119,10 +162,13 @@ T.test("agents: resolve picks the single agent in our window", function()
 end)
 
 T.test("agents: resolve returns nil when our window is ambiguous", function()
-  T.eq(agents.resolve({
-    { block_id = "b:1", same_window = true },
-    { block_id = "b:2", same_window = true },
-  }), nil)
+  T.eq(
+    agents.resolve({
+      { block_id = "b:1", same_window = true },
+      { block_id = "b:2", same_window = true },
+    }),
+    nil
+  )
 end)
 
 T.test("agents: resolve returns nil when no window disambiguates", function()

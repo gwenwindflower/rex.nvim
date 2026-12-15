@@ -34,9 +34,13 @@ end
 
 local function resolve(id)
   local e = store[id]
-  if not e or not vim.api.nvim_buf_is_valid(e.bufnr) then return nil end
+  if not e or not vim.api.nvim_buf_is_valid(e.bufnr) then
+    return nil
+  end
   local pos = vim.api.nvim_buf_get_extmark_by_id(e.bufnr, M.ns, e.extmark, { details = true })
-  if not pos or #pos == 0 then return nil end
+  if not pos or #pos == 0 then
+    return nil
+  end
   local start_line = pos[1] + 1
   local cols, end_line
   if e.has_cols then
@@ -49,7 +53,9 @@ local function resolve(id)
     -- 1-indexed inclusive end line, so no conversion is needed here.
     end_line = pos[3] and pos[3].end_row or (pos[1] + 1)
   end
-  if end_line < start_line then end_line = start_line end
+  if end_line < start_line then
+    end_line = start_line
+  end
   return {
     id = id,
     bufnr = e.bufnr,
@@ -62,30 +68,40 @@ local function resolve(id)
   }
 end
 
-function M.get(id) return resolve(id) end
+function M.get(id)
+  return resolve(id)
+end
 
 function M.list()
   local out = {}
   for id in pairs(store) do
     local c = resolve(id)
-    if c then table.insert(out, c) end
+    if c then
+      table.insert(out, c)
+    end
   end
   table.sort(out, function(a, b)
-    if a.file ~= b.file then return a.file < b.file end
+    if a.file ~= b.file then
+      return a.file < b.file
+    end
     return a.start_line < b.start_line
   end)
   return out
 end
 
 function M.edit(id, new_text)
-  if not store[id] then return false end
+  if not store[id] then
+    return false
+  end
   store[id].text = new_text
   return true
 end
 
 function M.delete(id)
   local e = store[id]
-  if not e then return false end
+  if not e then
+    return false
+  end
   if vim.api.nvim_buf_is_valid(e.bufnr) then
     vim.api.nvim_buf_del_extmark(e.bufnr, M.ns, e.extmark)
   end
@@ -94,12 +110,16 @@ function M.delete(id)
 end
 
 function M.clear()
-  for id in pairs(store) do M.delete(id) end
+  for id in pairs(store) do
+    M.delete(id)
+  end
 end
 
 function M.snippet(id)
   local c = resolve(id)
-  if not c then return nil end
+  if not c then
+    return nil
+  end
   if c.cols then
     -- Exact selected text across the span (partial first/last line included).
     return vim.api.nvim_buf_get_text(c.bufnr, c.start_line - 1, c.cols[1], c.end_line - 1, c.cols[2], {})

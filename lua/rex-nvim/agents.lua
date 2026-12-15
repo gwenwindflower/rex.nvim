@@ -2,13 +2,16 @@ local M = {}
 
 -- Foreground programs treated as agents even when they report no status of
 -- their own. Anything that reports a status (OSC 7501) counts too.
-M.known = { "claude", "codex", "pi", "opencode", "gemini", "aider", "amp", "cursor-agent", "crush", "goose", "qwen", "vibe" }
+M.known =
+  { "claude", "codex", "pi", "opencode", "gemini", "aider", "amp", "cursor-agent", "crush", "goose", "qwen", "vibe" }
 
 -- The root status record (the one without an id) is the program's own status,
 -- as long as it came from the program still in the foreground.
 local function root_status(status, fg)
   for _, rec in ipairs((status or {}).records or {}) do
-    if rec.id == nil and (not rec.owner or rec.owner.pid == fg.pid) then return rec end
+    if rec.id == nil and (not rec.owner or rec.owner.pid == fg.pid) then
+      return rec
+    end
   end
 end
 
@@ -22,15 +25,23 @@ end
 function M.list(rpc)
   rpc = rpc or require("rex-nvim.rpc")
   local session, serr = require("rex-nvim.rpc").session(rpc)
-  if not session then return nil, serr end
+  if not session then
+    return nil, serr
+  end
   local listed, err = rpc.call(session, "session.list_blocks", { session_id = session }, { idempotent = true })
-  if not listed then return nil, err end
+  if not listed then
+    return nil, err
+  end
   local here = vim.env.REX_BLOCK
   local here_window
   local others = {}
   for _, b in ipairs(listed.blocks or {}) do
-    if b.block_id == here then here_window = b.window_id end
-    if b.block_id ~= here then table.insert(others, b) end
+    if b.block_id == here then
+      here_window = b.window_id
+    end
+    if b.block_id ~= here then
+      table.insert(others, b)
+    end
   end
   -- Ask every block for its process and status in one round trip.
   local calls = {}
@@ -42,7 +53,9 @@ function M.list(rpc)
   local answers = {}
   if #calls > 0 then
     answers, err = rpc.batch(session, calls, { idempotent = true })
-    if not answers then return nil, err end
+    if not answers then
+      return nil, err
+    end
   end
   local out = {}
   for i, b in ipairs(others) do
@@ -63,19 +76,27 @@ function M.list(rpc)
       })
     end
   end
-  table.sort(out, function(x, y) return x.title < y.title end)
+  table.sort(out, function(x, y)
+    return x.title < y.title
+  end)
   return out
 end
 
 -- Only the agents in nvim's tab, for agent_scope = "tab".
 function M.in_tab(list)
-  return vim.tbl_filter(function(a) return a.same_window end, list)
+  return vim.tbl_filter(function(a)
+    return a.same_window
+  end, list)
 end
 
 local function pick_one(list)
-  if #list == 1 then return list[1] end
+  if #list == 1 then
+    return list[1]
+  end
   local in_window = M.in_tab(list)
-  if #in_window == 1 then return in_window[1] end
+  if #in_window == 1 then
+    return in_window[1]
+  end
 end
 
 -- Resolve the one agent to target without a picker, or nil when it's ambiguous.
@@ -86,9 +107,13 @@ end
 -- Anything ambiguous returns nil so the caller shows the picker.
 function M.resolve(list, preferred)
   if preferred then
-    local matches = vim.tbl_filter(function(a) return a.program == preferred or a.kind == preferred end, list)
+    local matches = vim.tbl_filter(function(a)
+      return a.program == preferred or a.kind == preferred
+    end, list)
     local a = pick_one(matches)
-    if a then return a end
+    if a then
+      return a
+    end
   end
   return pick_one(list)
 end

@@ -3,7 +3,9 @@ local comments = require("rex-nvim.comments")
 local function scratch(lines, name)
   local b = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, lines)
-  if name then vim.api.nvim_buf_set_name(b, name) end
+  if name then
+    vim.api.nvim_buf_set_name(b, name)
+  end
   return b
 end
 
