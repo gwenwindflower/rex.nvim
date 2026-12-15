@@ -281,7 +281,7 @@ end
 
 function M.statusline()
   local n = #comments.list()
-  return n == 0 and "" or ("● " .. n)
+  return n == 0 and "" or (" " .. n)
 end
 
 return M
